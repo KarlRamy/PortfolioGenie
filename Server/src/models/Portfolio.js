@@ -71,7 +71,7 @@ const portfolioSchema = new mongoose.Schema({
     themeConfig: {
       template: {
         type: String,
-        enum: ['minimal', 'dark-dev', 'modern', 'terminal'],
+        enum: ['minimal', 'dark-dev', 'modern', 'terminal', 'bento'],
         default: 'dark-dev',
       },
       primaryColor: {

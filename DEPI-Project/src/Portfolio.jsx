@@ -62,7 +62,7 @@ export default function PortfolioPage({ slug }) {
     themeConfig = {},
   } = portfolio;
 
-  const allowedTemplates = ['modern', 'minimal', 'dark-dev', 'terminal'];
+  const allowedTemplates = ['modern', 'minimal', 'dark-dev', 'terminal', 'bento'];
   const template = allowedTemplates.includes(themeConfig.template) ? themeConfig.template : 'modern';
   const primaryColor = /^#[\da-f]{6}$/i.test(themeConfig.primaryColor || '')
     ? themeConfig.primaryColor

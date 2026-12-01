@@ -5,7 +5,14 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 const DRAFT_KEY = 'portfolio-draft'
 const SAVE_KEY = 'portfolio-saved'
 const LAST_TEMPLATE_KEY = 'portfolio-last-template'
-const PORTFOLIO_TEMPLATES = ['minimal', 'dark-dev', 'modern', 'terminal']
+const TEMPLATE_OPTIONS = [
+  { id: 'modern', name: 'Modern', description: 'A balanced, polished portfolio.' },
+  { id: 'minimal', name: 'Editorial', description: 'Quiet, typography-led project storytelling.' },
+  { id: 'dark-dev', name: 'Dark developer', description: 'A focused dark canvas with crisp contrast.' },
+  { id: 'terminal', name: 'Mono', description: 'A clean monochrome look with technical detail.' },
+  { id: 'bento', name: 'Bento', description: 'A modular grid that gives projects room to stand out.' },
+]
+const PORTFOLIO_TEMPLATES = TEMPLATE_OPTIONS.map(({ id }) => id)
 
 const requestApi = async (path, body) => {
   const options = body === undefined
@@ -34,7 +41,8 @@ const initialState = () => {
     role: '',
     location: '',
     writingStyle: 'Thoughtful and minimal',
-    about: ''
+    about: '',
+    templateChoice: 'ai',
   }
 }
 
@@ -46,8 +54,30 @@ const createEmptyProject = () => ({
   techStack: '',
   description: '',
   repoUrl: '',
+  liveUrl: '',
   stars: 0,
 })
+
+const normalizeTechStack = (techStack) => {
+  const entries = Array.isArray(techStack)
+    ? techStack
+    : typeof techStack === 'string'
+      ? techStack.split(',')
+      : []
+  const seen = new Set()
+
+  return entries.reduce((normalized, entry) => {
+    if (typeof entry !== 'string') return normalized
+
+    const name = entry.trim().replace(/\s+/g, ' ')
+    const key = name.toLowerCase()
+    if (!name || seen.has(key)) return normalized
+
+    seen.add(key)
+    normalized.push(name)
+    return normalized
+  }, [])
+}
 
 const readStoredState = (key) => {
   try {
@@ -137,11 +167,7 @@ const CreatePortfolio = () => {
     const projects = data.projects
       .filter((project) => typeof project.name === 'string' && project.name.trim())
       .map((project) => {
-        const techStack = Array.isArray(project.techStack)
-          ? project.techStack.map((item) => item.trim()).filter(Boolean)
-          : typeof project.techStack === 'string'
-            ? project.techStack.split(',').map((item) => item.trim()).filter(Boolean)
-            : []
+        const techStack = normalizeTechStack(project.techStack)
 
         return {
           name: project.name.trim(),
@@ -153,9 +179,6 @@ const CreatePortfolio = () => {
           stars: Number.isFinite(project.stars) ? project.stars : 0,
         }
       })
-    const skills = [...new Set(projects.flatMap((project) => project.techStack))]
-      .map((name) => ({ name, category: 'Other' }))
-
     setPendingAction('build')
     setActionFeedback(null)
 
@@ -166,6 +189,9 @@ const CreatePortfolio = () => {
         ? lastTemplate
         : savedThemeConfig?.template
       const previousTemplate = PORTFOLIO_TEMPLATES.includes(rememberedTemplate) ? rememberedTemplate : ''
+      const selectedTemplate = PORTFOLIO_TEMPLATES.includes(data.templateChoice)
+        ? data.templateChoice
+        : ''
       const aiResult = await requestApi('/api/ai/build-portfolio', {
         fullName,
         roleTitle,
@@ -194,9 +220,11 @@ const CreatePortfolio = () => {
       const aiTemplate = PORTFOLIO_TEMPLATES.includes(generated.themeConfig.template)
         ? generated.themeConfig.template
         : 'modern'
-      const template = previousTemplate && aiTemplate === previousTemplate
-        ? PORTFOLIO_TEMPLATES[(PORTFOLIO_TEMPLATES.indexOf(previousTemplate) + 1) % PORTFOLIO_TEMPLATES.length]
-        : aiTemplate
+      const template = selectedTemplate || (
+        previousTemplate && aiTemplate === previousTemplate
+          ? PORTFOLIO_TEMPLATES[(PORTFOLIO_TEMPLATES.indexOf(previousTemplate) + 1) % PORTFOLIO_TEMPLATES.length]
+          : aiTemplate
+      )
       const generatedThemeConfig = { ...generated.themeConfig, template }
       const generatedProjects = projects.map((project, index) => ({
         ...project,
@@ -204,7 +232,7 @@ const CreatePortfolio = () => {
           || project.optimizedDescription
           || project.description,
       }))
-      const generatedSkills = [...new Set(generatedProjects.flatMap((project) => project.techStack))]
+      const generatedSkills = normalizeTechStack(generatedProjects.flatMap((project) => project.techStack))
         .map((name) => ({ name, category: 'Other' }))
 
       const result = await requestApi('/api/portfolios', {
@@ -373,7 +401,7 @@ const CreatePortfolio = () => {
       '/api/ai/optimize-project-description',
       {
         projectName: project.name,
-        techStack: project.techStack.split(',').map((item) => item.trim()).filter(Boolean),
+        techStack: normalizeTechStack(project.techStack),
         description: project.description,
       },
       (result) => {
@@ -395,7 +423,7 @@ const CreatePortfolio = () => {
         currentBio: data.about,
         projects: data.projects.map((project) => ({
           name: project.name,
-          techStack: project.techStack.split(',').map((item) => item.trim()).filter(Boolean),
+          techStack: normalizeTechStack(project.techStack),
         })),
       },
       (result) => {
@@ -414,7 +442,6 @@ const CreatePortfolio = () => {
         </a>
         <nav className="portfolio-nav" aria-label="Portfolio actions">
           <span className="save-status">{getStatusLabel()}</span>
-          <a className="preview-button" href="/preview">Preview</a>
           <button type="button" className="save-button" onClick={saveChanges}>Save</button>
         </nav>
       </header>
@@ -499,6 +526,8 @@ const CreatePortfolio = () => {
                         <div className="form-grid">
                           <label>Project name<input value={project.name} onChange={(e) => updateProject(project.id, 'name', e.target.value)} /></label>
                           <label>Tech stack<input value={project.techStack} onChange={(e) => updateProject(project.id, 'techStack', e.target.value)} placeholder="React, Node.js" /></label>
+                          <label>Repository URL<input type="url" value={project.repoUrl} onChange={(e) => updateProject(project.id, 'repoUrl', e.target.value)} placeholder="https://github.com/username/project" /></label>
+                          <label>Live demo URL<input type="url" value={project.liveUrl} onChange={(e) => updateProject(project.id, 'liveUrl', e.target.value)} placeholder="https://example.com" /></label>
                           <label className="full-width">Description<textarea value={project.description} onChange={(e) => updateProject(project.id, 'description', e.target.value)} /></label>
                         </div>
                         <button
@@ -526,7 +555,7 @@ const CreatePortfolio = () => {
             <div className="step-content">
               <p className="step-eyebrow">STEP 3 OF 3</p>
               <h1>Now, make it sound <span>like you.</span></h1>
-              <p className="step-description">Add a few personal details, then AI will create your introduction, project summaries, headline, and visual direction. Consecutive builds use different templates. Building uses one AI request, so free-tier daily limits apply.</p>
+              <p className="step-description">Add a few personal details, then choose one of five modern styles or let AI pick the best fit. Building uses one AI request, so free-tier daily limits apply.</p>
               <div className="form-card">
                 <div className="form-grid">
                   <label>Your name<input value={data.name} onChange={(e) => setData({...data, name: e.target.value})} /></label>
@@ -550,6 +579,45 @@ const CreatePortfolio = () => {
                   {pendingAction === 'about' ? 'Generating...' : '✦ Generate About me with AI'}
                 </button>
               </div>
+              <section className="template-picker" aria-labelledby="template-picker-title">
+                <div className="template-picker-heading">
+                  <h2 id="template-picker-title">Choose your portfolio style</h2>
+                  <p>Select a template, or let AI decide based on your profile and projects.</p>
+                </div>
+                <div className="template-option-grid" role="group" aria-label="Portfolio template">
+                  <button
+                    type="button"
+                    className="template-option"
+                    aria-pressed={data.templateChoice === 'ai'}
+                    onClick={() => setData({ ...data, templateChoice: 'ai' })}
+                  >
+                    <span className="template-preview template-preview--ai" aria-hidden="true">
+                      <span className="template-preview__topline" />
+                      <span className="template-preview__title" />
+                      <span className="template-preview__content"><i /><i /></span>
+                    </span>
+                    <span className="template-option-name">Let AI choose</span>
+                    <span className="template-option-description">A look that suits your profile.</span>
+                  </button>
+                  {TEMPLATE_OPTIONS.map((template) => (
+                    <button
+                      type="button"
+                      className="template-option"
+                      key={template.id}
+                      aria-pressed={data.templateChoice === template.id}
+                      onClick={() => setData({ ...data, templateChoice: template.id })}
+                    >
+                      <span className={`template-preview template-preview--${template.id}`} aria-hidden="true">
+                        <span className="template-preview__topline" />
+                        <span className="template-preview__title" />
+                        <span className="template-preview__content"><i /><i /></span>
+                      </span>
+                      <span className="template-option-name">{template.name}</span>
+                      <span className="template-option-description">{template.description}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
             </div>
           )}
 

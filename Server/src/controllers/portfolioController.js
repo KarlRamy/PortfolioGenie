@@ -1,6 +1,63 @@
 const Portfolio = require('../models/Portfolio');
 const Project = require('../models/Project');
 
+const SKILL_CATEGORIES = new Set(['Frontend', 'Backend', 'Database', 'Tools', 'Other']);
+
+const normalizeTechStack = (techStack) => {
+    const entries = Array.isArray(techStack)
+        ? techStack
+        : typeof techStack === 'string'
+          ? techStack.split(',')
+          : [];
+    const seen = new Set();
+
+    return entries.reduce((normalized, entry) => {
+        if (typeof entry !== 'string') return normalized;
+
+        const name = entry.trim().replace(/\s+/g, ' ');
+        const key = name.toLowerCase();
+        if (!name || seen.has(key)) return normalized;
+
+        seen.add(key);
+        normalized.push(name);
+        return normalized;
+    }, []);
+};
+
+const normalizeSkills = (skills, projectSkills) => {
+    const seen = new Set();
+    const candidates = [
+        ...(Array.isArray(skills) ? skills : []),
+        ...projectSkills,
+    ];
+
+    return candidates.reduce((normalized, skill) => {
+        const rawName = typeof skill === 'string' ? skill : skill?.name;
+        if (typeof rawName !== 'string') return normalized;
+
+        const name = rawName.trim().replace(/\s+/g, ' ');
+        const key = name.toLowerCase();
+        if (!name || seen.has(key)) return normalized;
+
+        seen.add(key);
+        normalized.push({
+            name,
+            category: SKILL_CATEGORIES.has(skill?.category) ? skill.category : 'Other',
+        });
+        return normalized;
+    }, []);
+};
+
+const isHttpUrl = (value) => {
+    if (typeof value !== 'string' || !value.trim()) return false;
+
+    try {
+        return ['http:', 'https:'].includes(new URL(value.trim()).protocol);
+    } catch {
+        return false;
+    }
+};
+
 exports.createSlug = (text = 'Portfolio') => {
     const slug = text.toString()
     .toLowerCase()
@@ -44,6 +101,20 @@ exports.createPortfolio = async(req, res) => {
             });
         }
 
+        const hasInvalidProjectUrl = projects.some((projectData) =>
+            ['repoUrl', 'liveUrl'].some((field) => {
+                const value = projectData?.[field];
+                return value !== undefined && value !== null && value !== ''
+                    && !isHttpUrl(value);
+            }),
+        );
+        if (hasInvalidProjectUrl) {
+            return res.status(400).json({
+                success: false,
+                message: 'Project links must be valid HTTP or HTTPS URLs.',
+            });
+        }
+
         const slug = exports.createSlug(fullName);
         const projectDocuments = projects
             .filter((projectData) => typeof projectData?.name === 'string' && projectData.name.trim())
@@ -51,17 +122,15 @@ exports.createPortfolio = async(req, res) => {
                 name: projectData.name.trim(),
                 description: typeof projectData.description === 'string' ? projectData.description.trim() : '',
                 optimizedDescription: projectData.optimizedDescription || '',
-                techStack: Array.isArray(projectData.techStack)
-                    ? projectData.techStack
-                    : typeof projectData.techStack === 'string'
-                      ? projectData.techStack.split(',').map((item) => item.trim()).filter(Boolean)
-                      : [],
-                repoUrl: projectData.repoUrl || '',
-                liveUrl: projectData.liveUrl || '',
+                techStack: normalizeTechStack(projectData.techStack),
+                repoUrl: typeof projectData.repoUrl === 'string' ? projectData.repoUrl.trim() : '',
+                liveUrl: typeof projectData.liveUrl === 'string' ? projectData.liveUrl.trim() : '',
                 stars: Number.isFinite(projectData.stars) ? projectData.stars : 0,
             }));
-        const derivedSkills = [...new Set(projectDocuments.flatMap((projectData) => projectData.techStack))]
-            .map((name) => ({ name, category: 'Other' }));
+        const normalizedSkills = normalizeSkills(
+            skills,
+            projectDocuments.flatMap((projectData) => projectData.techStack),
+        );
 
         const newPortfolio = new Portfolio({
            fullName: fullName.trim(),
@@ -72,7 +141,7 @@ exports.createPortfolio = async(req, res) => {
            writingStyle,
            bio: bio.trim(),
            headline,
-           skills: Array.isArray(skills) ? skills : derivedSkills,
+           skills: normalizedSkills,
            socialLinks,
            themeConfig,
            seoMetadata,
