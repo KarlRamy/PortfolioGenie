@@ -1086,10 +1086,11 @@
 }
 
 .template-preview--modern {
-  --preview-bg: #f1f3f0;
-  --preview-surface: #fff;
-  --preview-ink: #173c30;
-  --preview-accent: #6a9b7e;
+  --preview-bg: #211b29;
+  --preview-surface: rgba(255, 255, 255, 0.22);
+  --preview-ink: #fff5ec;
+  --preview-accent: #ff765e;
+  background: linear-gradient(130deg, #36264f 0%, #75415f 54%, #c75c50 100%);
 }
 
 .template-preview--minimal {
@@ -1106,18 +1107,47 @@
   --preview-accent: #80c7a2;
 }
 
-.template-preview--terminal {
-  --preview-bg: #eff1f0;
-  --preview-surface: #fff;
-  --preview-ink: #202827;
-  --preview-accent: #64716e;
-}
-
 .template-preview--bento {
   --preview-bg: #f2eee7;
   --preview-surface: #e4ede6;
   --preview-ink: #26352c;
   --preview-accent: #c1845a;
+}
+
+.template-preview--split-sidebar {
+  --preview-bg: #f5f6f4;
+  --preview-surface: #fff;
+  --preview-ink: #202722;
+  --preview-accent: #31624a;
+  display: grid;
+  grid-template-columns: 0.65fr 1.35fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 5px;
+}
+
+.template-preview--split-sidebar .template-preview__topline {
+  width: auto;
+  height: auto;
+  grid-row: 1 / -1;
+  border-radius: 3px;
+  background: var(--preview-ink);
+}
+
+.template-preview--split-sidebar .template-preview__title {
+  width: 82%;
+  height: auto;
+  min-height: 10px;
+  align-self: end;
+}
+
+.template-preview--split-sidebar .template-preview__content {
+  min-height: 16px;
+}
+
+.template-preview--modern .template-preview__content i {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--preview-surface);
+  backdrop-filter: blur(6px);
 }
 
 .template-preview--minimal .template-preview__topline {
@@ -1151,34 +1181,6 @@
   background: var(--preview-surface);
 }
 
-.template-preview--terminal {
-  border: 1px solid #d5dad8;
-}
-
-.template-preview--terminal .template-preview__topline {
-  width: 100%;
-  height: 2px;
-  border-radius: 0;
-}
-
-.template-preview--terminal .template-preview__title {
-  width: 42%;
-  height: 9px;
-  border-radius: 1px;
-}
-
-.template-preview--terminal .template-preview__content {
-  flex-direction: column;
-  gap: 3px;
-}
-
-.template-preview--terminal .template-preview__content i {
-  max-width: 80%;
-  border: 0;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--preview-ink) 18%, transparent);
-}
-
 .template-preview--bento .template-preview__content i:first-child {
   flex: 1.6;
   background: var(--preview-surface);
@@ -1189,6 +1191,10 @@
   border-color: color-mix(in srgb, var(--preview-accent) 30%, transparent);
   background: var(--preview-accent);
   opacity: 0.6;
+}
+
+.template-preview--bento .template-preview__content {
+  align-items: stretch;
 }
 
 .template-option-name {

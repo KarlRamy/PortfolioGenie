@@ -6,11 +6,11 @@ const DRAFT_KEY = 'portfolio-draft'
 const SAVE_KEY = 'portfolio-saved'
 const LAST_TEMPLATE_KEY = 'portfolio-last-template'
 const TEMPLATE_OPTIONS = [
-  { id: 'modern', name: 'Modern', description: 'A balanced, polished portfolio.' },
-  { id: 'minimal', name: 'Editorial', description: 'Quiet, typography-led project storytelling.' },
-  { id: 'dark-dev', name: 'Dark developer', description: 'A focused dark canvas with crisp contrast.' },
-  { id: 'terminal', name: 'Mono', description: 'A clean monochrome look with technical detail.' },
-  { id: 'bento', name: 'Bento', description: 'A modular grid that gives projects room to stand out.' },
+  { id: 'minimal', name: 'Minimalist Editorial', description: 'Serif-led storytelling with generous whitespace.' },
+  { id: 'dark-dev', name: 'Dark Developer', description: 'A terminal-inspired dark theme with technical detail.' },
+  { id: 'bento', name: 'Bento Grid', description: 'An asymmetric grid for projects, skills, and highlights.' },
+  { id: 'modern', name: 'Bold Creative', description: 'A high-impact gradient hero with elevated cards.' },
+  { id: 'split-sidebar', name: 'Split Sidebar', description: 'A profile sidebar beside a scrollable project pane.' },
 ]
 const PORTFOLIO_TEMPLATES = TEMPLATE_OPTIONS.map(({ id }) => id)
 
