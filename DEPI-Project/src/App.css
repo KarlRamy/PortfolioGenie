@@ -665,6 +665,23 @@
   color: #fff;
 }
 
+.reset-portfolio-button {
+  min-height: 38px;
+  border: 1px solid #f0d2d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #b42318;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reset-portfolio-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .portfolio-builder {
   display: grid;
   min-height: calc(100vh - 74px);
@@ -1021,9 +1038,18 @@
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
+.template-option:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
 .template-option:hover {
   transform: translateY(-2px);
   border-color: #9aa8bb;
+}
+
+.template-option:disabled:hover {
+  transform: none;
 }
 
 .template-option[aria-pressed="true"] {
@@ -1085,6 +1111,39 @@
   --preview-accent: #778f50;
 }
 
+.template-preview--ai[data-ai-layout="centered"] .template-preview__title {
+  align-self: center;
+}
+
+.template-preview--ai[data-ai-layout="split"] .template-preview__content {
+  max-width: 55%;
+  align-self: flex-end;
+}
+
+.template-preview--ai[data-ai-layout="editorial"] .template-preview__title {
+  width: 48%;
+  border-bottom: 2px solid var(--preview-ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+.template-preview--ai[data-ai-projects="rows"] .template-preview__content {
+  flex-direction: column;
+}
+
+.template-preview--ai[data-ai-projects="featured"] .template-preview__content i:first-child {
+  flex: 1.8;
+}
+
+.template-preview--ai[data-ai-card="sharp"] .template-preview__content i {
+  border-radius: 0;
+}
+
+.template-preview--ai[data-ai-card="outline"] .template-preview__content i {
+  border-color: var(--preview-accent);
+  background: transparent;
+}
+
 .template-preview--modern {
   --preview-bg: #211b29;
   --preview-surface: rgba(255, 255, 255, 0.22);
@@ -1108,10 +1167,51 @@
 }
 
 .template-preview--bento {
-  --preview-bg: #f2eee7;
-  --preview-surface: #e4ede6;
-  --preview-ink: #26352c;
-  --preview-accent: #c1845a;
+  --preview-bg: #040704;
+  --preview-surface: #0a110b;
+  --preview-ink: #d6f5de;
+  --preview-accent: #39ff88;
+  display: grid;
+  grid-template-columns: 0.28fr 1fr;
+  grid-template-rows: 1fr 1.4fr;
+  gap: 4px;
+  background-image:
+    linear-gradient(rgba(57, 255, 136, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(57, 255, 136, 0.05) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.template-preview--bento .template-preview__topline {
+  width: auto;
+  height: auto;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  background: var(--preview-accent);
+}
+
+.template-preview--bento .template-preview__title {
+  width: 75%;
+  height: 8px;
+  align-self: end;
+}
+
+.template-preview--bento .template-preview__content {
+  min-height: 0;
+  grid-column: 2;
+  grid-row: 2;
+  flex-direction: column;
+}
+
+.template-preview--bento .template-preview__content i:first-child {
+  flex: 1.4;
+  border-color: color-mix(in srgb, var(--preview-accent) 32%, transparent);
+  background: var(--preview-surface);
+}
+
+.template-preview--bento .template-preview__content i:last-child {
+  flex: 0.8;
+  border-color: color-mix(in srgb, var(--preview-accent) 32%, transparent);
+  background: var(--preview-surface);
 }
 
 .template-preview--split-sidebar {
@@ -1123,6 +1223,22 @@
   grid-template-columns: 0.65fr 1.35fr;
   grid-template-rows: 1fr 1fr;
   gap: 5px;
+}
+
+.template-preview--swe-profile {
+  --preview-bg: #eef1f6;
+  --preview-surface: #fff;
+  --preview-ink: #0f1b2d;
+  --preview-accent: #2b50ff;
+}
+
+.template-preview--swe-profile .template-preview__content {
+  gap: 4px;
+}
+
+.template-preview--swe-profile .template-preview__content i {
+  border-color: #d5dbe6;
+  border-radius: 3px;
 }
 
 .template-preview--split-sidebar .template-preview__topline {
@@ -1181,22 +1297,6 @@
   background: var(--preview-surface);
 }
 
-.template-preview--bento .template-preview__content i:first-child {
-  flex: 1.6;
-  background: var(--preview-surface);
-}
-
-.template-preview--bento .template-preview__content i:last-child {
-  flex: 0.8;
-  border-color: color-mix(in srgb, var(--preview-accent) 30%, transparent);
-  background: var(--preview-accent);
-  opacity: 0.6;
-}
-
-.template-preview--bento .template-preview__content {
-  align-items: stretch;
-}
-
 .template-option-name {
   font-size: 12px;
   font-weight: 800;
@@ -1207,6 +1307,12 @@
   color: #777d8a;
   font-size: 10px;
   line-height: 1.5;
+}
+
+.ai-style-name {
+  color: #2867e8;
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .form-grid {

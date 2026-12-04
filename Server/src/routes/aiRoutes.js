@@ -7,4 +7,6 @@ routes.post('/generate-about', aiController.generateAboutSection);
 
 routes.post('/build-portfolio', aiController.buildPortfolioWithAi);
 
+routes.post('/generate-style', aiController.generatePortfolioStyle);
+
 module.exports = routes;

@@ -1,5 +1,5 @@
 import favIconImg from './assets/favIconImg.jpg'
-
+import { Link } from 'react-router-dom'
 
 const Logo = () => (
   <span className="brand-mark" aria-hidden="true">
@@ -66,18 +66,18 @@ const Home = () => (
   <div className="home-page">
     <header className="home-header">
       <div className="home-nav">
-        <a href="/" aria-label="PortfolioGenie home" className="home-header-logo">
+        <Link to="/" aria-label="PortfolioGenie home" className="home-header-logo">
           <Logo />
           <span>Portfolio<span style={{color: '#2867e8'}}>Genie</span></span>
-        </a>
+        </Link>
         <nav className="nav-links" aria-label="Main navigation">
-          <a href="#how-it-works">How it works</a>
+          <a href="#how-it-works">Step by Step</a>
           <a href="#features">Features</a>
           <a href="#showcase">Showcase</a>
         </nav>
-        <a className="primary-button header-cta" href="/CreatePortfolio">
+        <Link className="primary-button header-cta" to="/CreatePortfolio">
           Build your portfolio <ArrowIcon />
-        </a>
+        </Link>
       </div>
     </header>
 
@@ -97,9 +97,9 @@ const Home = () => (
             <br className="desktop-break" /> turn it into a professional portfolio recruiters actually want to read.
           </p>
           <div className="hero-actions">
-            <a className="hero-primary-button" href="/CreatePortfolio">
+            <Link className="hero-primary-button" to="/CreatePortfolio">
               Create my portfolio <ArrowIcon />
-            </a>
+            </Link>
             <a 
             className="hero-secondary-button" 
              href="#how-it-works" 
@@ -189,15 +189,15 @@ const Home = () => (
           <p className="showcase-description">
             Build a focused portfolio that shows what you made, why it matters, and the developer you are becoming.
           </p>
-          <a className="showcase-button" href="/CreatePortfolio">
+          <Link className="showcase-button" to="/CreatePortfolio">
             Build my portfolio free <ArrowIcon />
-          </a>
+          </Link>
         </div>
         <footer className="showcase-footer">
-          <a href="/" aria-label="PortfolioGenie home" className="showcase-footer-logo">
+          <Link to="/" aria-label="PortfolioGenie home" className="showcase-footer-logo">
             <Logo />
             <span>Portfolio<span>Genie</span></span>
-          </a>
+          </Link>
         </footer>
       </section>
   

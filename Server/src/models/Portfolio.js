@@ -71,12 +71,31 @@ const portfolioSchema = new mongoose.Schema({
     themeConfig: {
       template: {
         type: String,
-        enum: ['minimal', 'dark-dev', 'bento', 'modern', 'terminal', 'split-sidebar'],
+        enum: ['minimal', 'dark-dev', 'bento', 'modern', 'terminal', 'split-sidebar', 'swe-profile', 'ai-generated'],
         default: 'dark-dev',
       },
       primaryColor: {
         type: String,
         default: '#3b82f6',
+      },
+      aiStyle: {
+        styleName: { type: String, trim: true },
+        styleSummary: { type: String, trim: true },
+        heroLayout: { type: String, enum: ['centered', 'split', 'editorial'] },
+        projectLayout: { type: String, enum: ['cards', 'rows', 'featured'] },
+        cardStyle: { type: String, enum: ['soft', 'sharp', 'outline', 'raised'] },
+        sectionOrder: { type: String, enum: ['projects-first', 'about-first', 'skills-first'] },
+        typography: { type: String, enum: ['sans', 'serif', 'mono'] },
+        background: { type: String, enum: ['plain', 'grid', 'glow'] },
+        palette: {
+          pageBackground: { type: String, match: /^#[\da-f]{6}$/i },
+          surface: { type: String, match: /^#[\da-f]{6}$/i },
+          text: { type: String, match: /^#[\da-f]{6}$/i },
+          muted: { type: String, match: /^#[\da-f]{6}$/i },
+          heroBackground: { type: String, match: /^#[\da-f]{6}$/i },
+          heroText: { type: String, match: /^#[\da-f]{6}$/i },
+          accent: { type: String, match: /^#[\da-f]{6}$/i },
+        },
       },
     },
   },

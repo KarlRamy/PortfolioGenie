@@ -8,4 +8,6 @@ router.get('/:slug', getPortfolioBySlug);
 
 router.patch('/:slug', updatePortfolio);
 
+router.delete('/:slug', deletePortfolio);
+
 module.exports = router;

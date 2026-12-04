@@ -223,10 +223,13 @@ exports.deletePortfolio = async(req, res) => {
     try {
         const { slug } = req.params;
 
-        const deletedPortfolio = await Portfolio.findOneAndDelete({ slug });
-        if (!deletedPortfolio) {
+        const portfolio = await Portfolio.findOne({ slug });
+        if (!portfolio) {
             return res.status(404).json({ message: 'Portfolio not found' });
         }
+
+        await Project.deleteMany({ portfolioId: portfolio._id });
+        const deletedPortfolio = await Portfolio.findOneAndDelete({ _id: portfolio._id });
         res.status(200).json({ message: 'Portfolio deleted successfully', portfolio: deletedPortfolio });
     } catch (error) {
         console.error('Error deleting portfolio:', error);
