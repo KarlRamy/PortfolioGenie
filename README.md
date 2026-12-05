@@ -10,8 +10,8 @@ PortfolioGenie is a web app that helps developers create a professional portfoli
 
 ## Team Members
 
-Karl Ramy
-Martin Mounir
+- Karl Ramy
+- Eng. Martin Mounir
 
 ## Work Plan
 
@@ -24,8 +24,8 @@ Martin Mounir
 
 ## Roles & Responsibilities
 
-Karl Ramy: Full Stack Developer
-Martin Mounir: Front-End Developer
+- Karl Ramy: Full Stack Developer
+- Eng. Martin Mounir: Front-End Developer
 
 ## KPIs
 
@@ -41,7 +41,7 @@ Measure the following targets during project testing:
 
 ## Instructor
 
-instructor's name: Omar Mosleh.
+instructor's name: Eng. Omar Mosleh.
 
 ## Project Files
 
