@@ -1,7 +1,8 @@
 import favIconImg from './assets/favIconImg.jpg'
 import { useState, useEffect, useRef } from 'react'
+import ThemeToggle from './ThemeToggle.jsx'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5050'
 const DRAFT_KEY = 'portfolio-draft'
 const SAVE_KEY = 'portfolio-saved'
 const LAST_TEMPLATE_KEY = 'portfolio-last-template'
@@ -148,6 +149,13 @@ const CreatePortfolio = () => {
 
   const isFirstRender = useRef(true)
 
+  // State for build progress (only setter used)
+  const [, setBuildProgress] = useState(null)
+  // State for GitHub analysis (only setter used)
+  const [, setIsAnalyzingGitHub] = useState(false)
+  // State for About generation (only setter used)
+  const [, setIsGeneratingAbout] = useState(false)
+
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false
@@ -207,8 +215,14 @@ const CreatePortfolio = () => {
           stars: Number.isFinite(project.stars) ? project.stars : 0,
         }
       })
+
     setPendingAction('build')
     setActionFeedback(null)
+    setBuildProgress({
+      stage: 'analyzing',
+      message: 'Analyzing your profile and projects...',
+      progress: 10,
+    })
 
     try {
       const savedThemeConfig = readStoredState(SAVE_KEY)?.themeConfig
@@ -222,6 +236,13 @@ const CreatePortfolio = () => {
       const selectedTemplate = PORTFOLIO_TEMPLATES.includes(data.templateChoice)
         ? data.templateChoice
         : ''
+
+      // Stage 1: AI Analysis
+      setBuildProgress({
+        stage: 'analyzing',
+        message: 'Analyzing your profile and projects...',
+        progress: 15,
+      })
       const aiResult = await requestApi('/api/ai/build-portfolio', {
         fullName,
         roleTitle,
@@ -234,6 +255,13 @@ const CreatePortfolio = () => {
           description,
           techStack,
         })),
+      })
+
+      // Stage 2: Content Generation
+      setBuildProgress({
+        stage: 'generating',
+        message: 'Generating portfolio content with AI...',
+        progress: 45,
       })
       const generated = aiResult.data
       const generatedBio =
@@ -275,6 +303,12 @@ const CreatePortfolio = () => {
         generatedProjects.flatMap((project) => project.techStack),
       ).map((name) => ({ name, category: 'Other' }))
 
+      // Stage 3: Portfolio Creation
+      setBuildProgress({
+        stage: 'building',
+        message: 'Building your portfolio...',
+        progress: 75,
+      })
       const result = await requestApi('/api/portfolios', {
         fullName,
         roleTitle,
@@ -294,6 +328,13 @@ const CreatePortfolio = () => {
           keywords: generatedSkills.map((skill) => skill.name),
         },
         projects: generatedProjects,
+      })
+
+      // Stage 4: Finalizing
+      setBuildProgress({
+        stage: 'finalizing',
+        message: 'Finalizing and publishing...',
+        progress: 95,
       })
 
       if (!result.data?.slug) {
@@ -321,9 +362,18 @@ const CreatePortfolio = () => {
       localStorage.setItem(LAST_TEMPLATE_KEY, generatedThemeConfig.template)
       localStorage.removeItem(DRAFT_KEY)
       setSavedStatus('saved')
-      window.location.assign(
-        `/portfolio/${encodeURIComponent(result.data.slug)}`,
-      )
+      setBuildProgress({
+        stage: 'complete',
+        message: 'Portfolio created successfully!',
+        progress: 100,
+      })
+
+      // Brief delay to show completion state
+      setTimeout(() => {
+        window.location.assign(
+          `/portfolio/${encodeURIComponent(result.data.slug)}`,
+        )
+      }, 500)
     } catch (error) {
       setActionFeedback({
         type: 'error',
@@ -332,6 +382,7 @@ const CreatePortfolio = () => {
             ? error.message
             : 'Could not build the portfolio.',
       })
+      setBuildProgress({ stage: 'error', message: 'Build failed', progress: 0 })
     } finally {
       setPendingAction('')
     }
@@ -360,30 +411,6 @@ const CreatePortfolio = () => {
     }))
   }
 
-  const runRequest = async (action, path, body, onSuccess, successMessage) => {
-    setPendingAction(action)
-    setActionFeedback(null)
-
-    try {
-      const result = await requestApi(path, body)
-      if (onSuccess) onSuccess(result)
-      setActionFeedback({
-        type: 'success',
-        message:
-          typeof successMessage === 'function'
-            ? successMessage(result)
-            : successMessage,
-      })
-    } catch (error) {
-      setActionFeedback({
-        type: 'error',
-        message: error instanceof Error ? error.message : 'The request failed.',
-      })
-    } finally {
-      setPendingAction('')
-    }
-  }
-
   const analyzeProfile = () => {
     const username = data.githubUsername.trim()
     if (!username) {
@@ -394,11 +421,12 @@ const CreatePortfolio = () => {
       return
     }
 
-    runRequest(
-      'github',
-      `/api/github/${encodeURIComponent(username)}`,
-      undefined,
-      (result) => {
+    setPendingAction('github')
+    setActionFeedback(null)
+    setIsAnalyzingGitHub(true)
+
+    requestApi(`/api/github/${encodeURIComponent(username)}`)
+      .then((result) => {
         const latestRepos = (
           Array.isArray(result.repos) ? [...result.repos] : []
         )
@@ -438,17 +466,31 @@ const CreatePortfolio = () => {
             ...current.projects.filter((project) => !project.githubRepoId),
           ],
         }))
-      },
-      (result) => {
+
         const importedCount = Math.min(
           Array.isArray(result.repos) ? result.repos.length : 0,
           3,
         )
-        return importedCount
-          ? `Imported the ${importedCount} most recently updated repositories. Add or edit projects in the next step.`
-          : `No public repositories found for ${username}. You can add projects manually in the next step.`
-      },
-    )
+        setActionFeedback({
+          type: 'success',
+          message: importedCount
+            ? `Imported the ${importedCount} most recently updated repositories. Add or edit projects in the next step.`
+            : `No public repositories found for ${username}. You can add projects manually in the next step.`,
+        })
+      })
+      .catch((error) => {
+        setActionFeedback({
+          type: 'error',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Failed to analyze GitHub profile.',
+        })
+      })
+      .finally(() => {
+        setIsAnalyzingGitHub(false)
+        setPendingAction('')
+      })
   }
 
   const optimizeProjectDescription = (projectId) => {
@@ -461,45 +503,73 @@ const CreatePortfolio = () => {
       return
     }
 
-    runRequest(
-      `description-${projectId}`,
-      '/api/ai/optimize-project-description',
-      {
-        projectName: project.name,
-        techStack: normalizeTechStack(project.techStack),
-        description: project.description,
-      },
-      (result) => {
+    setPendingAction(`description-${projectId}`)
+
+    requestApi('/api/ai/optimize-project-description', {
+      projectName: project.name,
+      techStack: normalizeTechStack(project.techStack),
+      description: project.description,
+    })
+      .then((result) => {
         updateProject(
           projectId,
           'description',
           result.data.optimizedDescription,
         )
-      },
-      'Project description improved.',
-    )
+        setActionFeedback({
+          type: 'success',
+          message: 'Project description improved.',
+        })
+      })
+      .catch((error) => {
+        setActionFeedback({
+          type: 'error',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Failed to improve description.',
+        })
+      })
+      .finally(() => {
+        setPendingAction('')
+      })
   }
 
   const generateAbout = () => {
-    runRequest(
-      'about',
-      '/api/ai/generate-about',
-      {
-        fullName: data.name,
-        roleTitle: data.role,
-        location: data.location,
-        writingStyle: data.writingStyle,
-        currentBio: data.about,
-        projects: data.projects.map((project) => ({
-          name: project.name,
-          techStack: normalizeTechStack(project.techStack),
-        })),
-      },
-      (result) => {
+    setPendingAction('about')
+    setIsGeneratingAbout(true)
+
+    requestApi('/api/ai/generate-about', {
+      fullName: data.name,
+      roleTitle: data.role,
+      location: data.location,
+      writingStyle: data.writingStyle,
+      currentBio: data.about,
+      projects: data.projects.map((project) => ({
+        name: project.name,
+        techStack: normalizeTechStack(project.techStack),
+      })),
+    })
+      .then((result) => {
         setData((current) => ({ ...current, about: result.data.aboutMe }))
-      },
-      'About section generated.',
-    )
+        setActionFeedback({
+          type: 'success',
+          message: 'About section generated.',
+        })
+      })
+      .catch((error) => {
+        setActionFeedback({
+          type: 'error',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Failed to generate About section.',
+        })
+      })
+      .finally(() => {
+        setIsGeneratingAbout(false)
+        setPendingAction('')
+      })
   }
 
   return (
@@ -508,7 +578,7 @@ const CreatePortfolio = () => {
         <a
           href="/"
           aria-label="PortfolioGenie home"
-          className="create-portfolio-header-logo"
+          className="create-portfolio-header-logo hover-scale"
         >
           <img
             src={favIconImg}
@@ -521,28 +591,34 @@ const CreatePortfolio = () => {
         </a>
         <nav className="portfolio-nav" aria-label="Portfolio actions">
           <span className="save-status">{getStatusLabel()}</span>
-          <button type="button" className="save-button" onClick={saveChanges}>
+          <button
+            type="button"
+            className="save-button btn-ghost-interactive"
+            onClick={saveChanges}
+          >
             Save
           </button>
+          <ThemeToggle />
         </nav>
       </header>
       <main className="portfolio-builder">
         <aside className="portfolio-sidebar">
           <p className="sidebar-label">Your portfolio</p>
-          <ol className="step-list">
+          <ol className="step-list stagger-in">
             {[1, 2, 3].map((step) => (
               <li
                 key={step}
                 className={
                   data.currentStep === step
-                    ? 'active'
+                    ? 'active step-indicator'
                     : data.currentStep > step
-                      ? 'complete'
-                      : ''
+                      ? 'complete step-indicator'
+                      : 'step-indicator'
                 }
               >
                 <button
                   type="button"
+                  className="tab-interactive"
                   onClick={() => setData({ ...data, currentStep: step })}
                 >
                   <span className="step-number">
@@ -579,19 +655,21 @@ const CreatePortfolio = () => {
           </div>
         </aside>
 
-        <section className="portfolio-content">
+        <section className="portfolio-content stagger-in">
           {data.currentStep === 1 && (
             <div className="step-content">
-              <p className="step-eyebrow">STEP 1 OF 3</p>
-              <h1>
+              <p className="step-eyebrow animate-slide-up">STEP 1 OF 3</p>
+              <h1 className="animate-slide-up delay-1">
                 Let's find your <span>best work.</span>
               </h1>
-              <p className="step-description">
+              <p className="step-description animate-slide-up delay-2">
                 Connect your GitHub profile. Genie analyzes public activity to
                 surface the projects and skills that make you stand out.
               </p>
-              <div className="github-card">
-                <label htmlFor="githubUsername">GitHub username</label>
+              <div className="github-card card-interactive animate-slide-up delay-3">
+                <label htmlFor="githubUsername" className="form-label">
+                  GitHub username
+                </label>
                 <div className="github-input-row">
                   <div className="github-input">
                     <span>github.com/</span>
@@ -603,11 +681,12 @@ const CreatePortfolio = () => {
                       onChange={(e) =>
                         setData({ ...data, githubUsername: e.target.value })
                       }
+                      className="form-input"
                     />
                   </div>
                   <button
                     type="button"
-                    className="analyze-button"
+                    className="analyze-button btn-primary-interactive"
                     onClick={analyzeProfile}
                     disabled={Boolean(pendingAction)}
                   >
@@ -625,19 +704,22 @@ const CreatePortfolio = () => {
 
           {data.currentStep === 2 && (
             <div className="step-content">
-              <p className="step-eyebrow">STEP 2 OF 3</p>
-              <h1>
+              <p className="step-eyebrow animate-slide-up">STEP 2 OF 3</p>
+              <h1 className="animate-slide-up delay-1">
                 Turn your code into a <span>great story.</span>
               </h1>
-              <p className="step-description">
+              <p className="step-description animate-slide-up delay-2">
                 Add context to your strongest builds. Genie improves clarity,
                 impact, and search visibility without losing your voice.
               </p>
-              <div className="form-card">
+              <div className="form-card card-interactive animate-slide-up delay-3">
                 {data.projects.length ? (
-                  <div className="project-list">
+                  <div className="project-list stagger-in">
                     {data.projects.map((project, index) => (
-                      <article className="project-editor" key={project.id}>
+                      <article
+                        className="project-editor card-interactive"
+                        key={project.id}
+                      >
                         <div className="project-editor-heading">
                           <h2>Project {index + 1}</h2>
                           {project.repoUrl && (
@@ -645,20 +727,21 @@ const CreatePortfolio = () => {
                               href={project.repoUrl}
                               target="_blank"
                               rel="noreferrer"
+                              className="btn-ghost-interactive"
                             >
                               View repository
                             </a>
                           )}
                           <button
                             type="button"
-                            className="remove-project-button"
+                            className="remove-project-button btn-ghost-interactive"
                             onClick={() => removeProject(project.id)}
                           >
                             Remove
                           </button>
                         </div>
                         <div className="form-grid">
-                          <label>
+                          <label className="form-label">
                             Project name
                             <input
                               value={project.name}
@@ -669,9 +752,10 @@ const CreatePortfolio = () => {
                                   e.target.value,
                                 )
                               }
+                              className="form-input"
                             />
                           </label>
-                          <label>
+                          <label className="form-label">
                             Tech stack
                             <input
                               value={project.techStack}
@@ -683,9 +767,10 @@ const CreatePortfolio = () => {
                                 )
                               }
                               placeholder="React, Node.js"
+                              className="form-input"
                             />
                           </label>
-                          <label>
+                          <label className="form-label">
                             Repository URL
                             <input
                               type="url"
@@ -698,9 +783,10 @@ const CreatePortfolio = () => {
                                 )
                               }
                               placeholder="https://github.com/username/project"
+                              className="form-input"
                             />
                           </label>
-                          <label>
+                          <label className="form-label">
                             Live demo URL
                             <input
                               type="url"
@@ -713,9 +799,10 @@ const CreatePortfolio = () => {
                                 )
                               }
                               placeholder="https://example.com"
+                              className="form-input"
                             />
                           </label>
-                          <label className="full-width">
+                          <label className="form-label full-width">
                             Description
                             <textarea
                               value={project.description}
@@ -726,12 +813,13 @@ const CreatePortfolio = () => {
                                   e.target.value,
                                 )
                               }
+                              className="form-textarea"
                             />
                           </label>
                         </div>
                         <button
                           type="button"
-                          className="analyze-button ai-action-button"
+                          className="analyze-button ai-action-button btn-primary-interactive"
                           onClick={() => optimizeProjectDescription(project.id)}
                           disabled={Boolean(pendingAction)}
                         >
@@ -743,14 +831,14 @@ const CreatePortfolio = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="empty-projects-message">
+                  <p className="empty-projects-message animate-fade-in">
                     No projects yet. Add one manually or go back to analyze your
                     GitHub profile.
                   </p>
                 )}
                 <button
                   type="button"
-                  className="add-project-button"
+                  className="add-project-button btn-ghost-interactive"
                   onClick={addProject}
                 >
                   + Add project

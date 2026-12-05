@@ -1,8 +1,14 @@
-const { GoogleGenAI } = require('@google/genai');
-const aiGeneration = require('../models/AiGeneration');
+const { GoogleGenAI } = require('@google/genai')
+const aiGeneration = require('../models/AiGeneration')
 
-const MODEL_NAME = 'gemini-3.5-flash-lite';
-const PORTFOLIO_TEMPLATES = ['minimal', 'dark-dev', 'bento', 'modern', 'split-sidebar'];
+const MODEL_NAME = 'gemini-3.5-flash-lite'
+const PORTFOLIO_TEMPLATES = [
+  'minimal',
+  'dark-dev',
+  'bento',
+  'modern',
+  'split-sidebar',
+]
 
 const PROJECT_DESCRIPTION_SCHEMA = {
   type: 'object',
@@ -11,7 +17,7 @@ const PROJECT_DESCRIPTION_SCHEMA = {
     highlights: { type: 'array', items: { type: 'string' } },
   },
   required: ['optimizedDescription', 'highlights'],
-};
+}
 
 const ABOUT_SECTION_SCHEMA = {
   type: 'object',
@@ -20,7 +26,7 @@ const ABOUT_SECTION_SCHEMA = {
     headline: { type: 'string' },
   },
   required: ['aboutMe', 'headline'],
-};
+}
 
 const PORTFOLIO_BUILD_SCHEMA = {
   type: 'object',
@@ -37,11 +43,17 @@ const PORTFOLIO_BUILD_SCHEMA = {
       items: { type: 'string' },
     },
   },
-  required: ['aboutMe', 'headline', 'template', 'primaryColor', 'projectDescriptions'],
-};
+  required: [
+    'aboutMe',
+    'headline',
+    'template',
+    'primaryColor',
+    'projectDescriptions',
+  ],
+}
 
 async function generateJson(prompt, schema) {
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })
   const interaction = await ai.interactions.create({
     model: MODEL_NAME,
     input: prompt,
@@ -50,49 +62,55 @@ async function generateJson(prompt, schema) {
       mime_type: 'application/json',
       schema,
     },
-  });
+  })
 
-  return JSON.parse(interaction.output_text);
+  return JSON.parse(interaction.output_text)
 }
 
 function respondWithAiError(res, error, operation, fallbackMessage) {
-  console.error(`${operation} error:`, error);
+  console.error(`${operation} error:`, error)
 
   if (error?.status === 429) {
     return res.status(429).json({
       success: false,
-      message: 'The free AI daily limit has been reached. Please try again after it resets.',
-    });
+      message:
+        'The free AI daily limit has been reached. Please try again after it resets.',
+    })
   }
 
   if (error?.status === 503) {
     return res.status(503).json({
       success: false,
       message: 'The AI service is temporarily busy. Please try again shortly.',
-    });
+    })
   }
 
   return res.status(500).json({
     success: false,
     message: fallbackMessage,
-  });
+  })
 }
 
 exports.projectDescription = async (req, res) => {
-    try {
-        const { projectName, techStack = [], description = '', portfolioId } = req.body;
-        if (typeof projectName !== 'string' || !projectName.trim()) {
+  try {
+    const {
+      projectName,
+      techStack = [],
+      description = '',
+      portfolioId,
+    } = req.body
+    if (typeof projectName !== 'string' || !projectName.trim()) {
       return res.status(400).json({
         success: false,
         message: 'projectName is required',
-      });
+      })
     }
 
     if (!process.env.GEMINI_API_KEY) {
       return res.status(503).json({
         success: false,
         message: 'GEMINI_API_KEY is not configured',
-      });
+      })
     }
 
     const normalizedTech = Array.isArray(techStack)
@@ -100,8 +118,9 @@ exports.projectDescription = async (req, res) => {
       : String(techStack)
           .split(',')
           .map((item) => item.trim())
-          .filter(Boolean);
-    const currentDescription = typeof description === 'string' ? description.trim() : '';
+          .filter(Boolean)
+    const currentDescription =
+      typeof description === 'string' ? description.trim() : ''
 
     const prompt = `
           You are a senior software engineer and technical copywriter helping a developer present a project in their portfolio.
@@ -115,9 +134,9 @@ exports.projectDescription = async (req, res) => {
           {
             "optimizedDescription": "clear and impactful project description",
             "highlights": ["short bullet point 1", "short bullet point 2"]
-          }`;
+          }`
 
-    const parsedOutput = await generateJson(prompt, PROJECT_DESCRIPTION_SCHEMA);
+    const parsedOutput = await generateJson(prompt, PROJECT_DESCRIPTION_SCHEMA)
 
     await aiGeneration.create({
       portfolioId: portfolioId || undefined,
@@ -129,29 +148,29 @@ exports.projectDescription = async (req, res) => {
       },
       outputPayload: parsedOutput,
       modelName: MODEL_NAME,
-    });
+    })
 
     return res.status(200).json({
       success: true,
       data: parsedOutput,
-    });
-    } catch (error) {
+    })
+  } catch (error) {
     return respondWithAiError(
       res,
       error,
       'optimizeProjectDescription',
       'Could not improve the project description. Please try again later.',
-    );
+    )
   }
 }
 
-exports.generateAboutSection = async(req, res) => {
-    try {
+exports.generateAboutSection = async (req, res) => {
+  try {
     if (!process.env.GEMINI_API_KEY) {
       return res.status(503).json({
         success: false,
         message: 'GEMINI_API_KEY is not configured',
-      });
+      })
     }
 
     const {
@@ -162,17 +181,18 @@ exports.generateAboutSection = async(req, res) => {
       currentBio = '',
       projects = [],
       portfolioId,
-    } = req.body;
+    } = req.body
     const projectSummary = Array.isArray(projects)
       ? projects.map((p) => ({
           name: p.name || p.projectName,
           techStack: p.techStack,
         }))
-      : [];
+      : []
 
     const prompt = `
-You are writing the "About Me" section for a developer's personal portfolio website.
-Adopt the requested writing style strictly and keep it authentic and natural.
+You are an expert personal-branding writer specializing in developer portfolios.
+
+Write a fresh, engaging, professional About Me section that sounds natural and genuinely human.
 
 Developer Details:
 - Name: ${fullName}
@@ -182,14 +202,27 @@ Developer Details:
 - Existing Draft / Notes: ${currentBio || 'None'}
 - Featured Projects: ${JSON.stringify(projectSummary)}
 
+STRICT WRITING REQUIREMENTS:
+1. Create a substantially rewritten version, not a lightly edited copy.
+2. Do not reuse the existing draft's sentence structure or distinctive phrases.
+3. Use the existing draft only as a source of factual information.
+4. Highlight the developer's interests, technical strengths, and professional direction.
+5. Naturally incorporate relevant featured projects.
+6. Never invent experience, qualifications, achievements, or technologies.
+7. Keep the writing style consistent with the user's selection.
+8. Write approximately 70–110 words.
+9. Avoid generic openings such as "Hey there!" or "I am passionate about technology."
+10. Make the result distinctive and suitable for a professional portfolio.
+11. Each generation must produce a meaningfully different version, even when the input details remain unchanged.
+
 Return ONLY valid JSON in this exact shape:
 {
-  "aboutMe": "engaging developer bio matching the requested writing style",
-  "headline": "short intro line"
+  "aboutMe": "The completely rewritten biography",
+  "headline": "A short, memorable professional introduction"
 }
-`;
+`
 
-    const parsedOutput = await generateJson(prompt, ABOUT_SECTION_SCHEMA);
+    const parsedOutput = await generateJson(prompt, ABOUT_SECTION_SCHEMA)
 
     await aiGeneration.create({
       portfolioId: portfolioId || undefined,
@@ -205,21 +238,21 @@ Return ONLY valid JSON in this exact shape:
       },
       outputPayload: parsedOutput,
       modelName: MODEL_NAME,
-    });
+    })
 
     return res.status(200).json({
       success: true,
       data: parsedOutput,
-    });
+    })
   } catch (error) {
     return respondWithAiError(
       res,
       error,
       'generateAboutSection',
       'Could not generate the About Me section. Please try again later.',
-    );
+    )
   }
-};
+}
 
 exports.buildPortfolioWithAi = async (req, res) => {
   try {
@@ -227,7 +260,7 @@ exports.buildPortfolioWithAi = async (req, res) => {
       return res.status(503).json({
         success: false,
         message: 'GEMINI_API_KEY is not configured',
-      });
+      })
     }
 
     const {
@@ -240,7 +273,7 @@ exports.buildPortfolioWithAi = async (req, res) => {
       preferredColor = '#2867e8',
       previousTemplate = '',
       projects = [],
-    } = req.body;
+    } = req.body
 
     if (
       typeof fullName !== 'string' ||
@@ -252,30 +285,40 @@ exports.buildPortfolioWithAi = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'A name, role, and valid projects list are required.',
-      });
+      })
     }
 
     const projectDetails = projects
-      .filter((project) => typeof project?.name === 'string' && project.name.trim())
+      .filter(
+        (project) => typeof project?.name === 'string' && project.name.trim(),
+      )
       .map((project) => ({
         name: project.name.trim(),
-        description: typeof project.description === 'string' ? project.description.trim() : '',
+        description:
+          typeof project.description === 'string'
+            ? project.description.trim()
+            : '',
         techStack: Array.isArray(project.techStack)
           ? project.techStack.filter((item) => typeof item === 'string')
           : [],
-      }));
+      }))
 
     const context = {
       fullName: fullName.trim(),
       roleTitle: roleTitle.trim(),
       location: typeof location === 'string' ? location.trim() : '',
-      writingStyle: typeof writingStyle === 'string' ? writingStyle : 'Thoughtful and minimal',
+      writingStyle:
+        typeof writingStyle === 'string'
+          ? writingStyle
+          : 'Thoughtful and minimal',
       aboutNotes: typeof currentBio === 'string' ? currentBio.trim() : '',
       preferredTemplate,
       preferredColor,
-      previousTemplate: PORTFOLIO_TEMPLATES.includes(previousTemplate) ? previousTemplate : '',
+      previousTemplate: PORTFOLIO_TEMPLATES.includes(previousTemplate)
+        ? previousTemplate
+        : '',
       projects: projectDetails,
-    };
+    }
 
     const prompt = `
 You are an expert portfolio designer and developer-brand writer. Build a polished portfolio plan from the supplied data.
@@ -290,11 +333,13 @@ Return only JSON matching the required schema; do not generate HTML, CSS, or cod
 
 Portfolio data:
 ${JSON.stringify(context)}
-`;
+`
 
     const templateChoices = context.previousTemplate
-      ? PORTFOLIO_TEMPLATES.filter((template) => template !== context.previousTemplate)
-      : PORTFOLIO_TEMPLATES;
+      ? PORTFOLIO_TEMPLATES.filter(
+          (template) => template !== context.previousTemplate,
+        )
+      : PORTFOLIO_TEMPLATES
     const responseSchema = {
       ...PORTFOLIO_BUILD_SCHEMA,
       properties: {
@@ -304,33 +349,39 @@ ${JSON.stringify(context)}
           enum: templateChoices,
         },
       },
-    };
-    const generated = await generateJson(prompt, responseSchema);
+    }
+    const generated = await generateJson(prompt, responseSchema)
     const generatedTemplate = PORTFOLIO_TEMPLATES.includes(generated.template)
       ? generated.template
-      : 'modern';
-    const lastTemplate = context.previousTemplate;
-    const template = lastTemplate && generatedTemplate === lastTemplate
-      ? PORTFOLIO_TEMPLATES[(PORTFOLIO_TEMPLATES.indexOf(lastTemplate) + 1) % PORTFOLIO_TEMPLATES.length]
-      : generatedTemplate;
+      : 'modern'
+    const lastTemplate = context.previousTemplate
+    const template =
+      lastTemplate && generatedTemplate === lastTemplate
+        ? PORTFOLIO_TEMPLATES[
+            (PORTFOLIO_TEMPLATES.indexOf(lastTemplate) + 1) %
+              PORTFOLIO_TEMPLATES.length
+          ]
+        : generatedTemplate
     const primaryColor = /^#[\da-f]{6}$/i.test(generated.primaryColor || '')
       ? generated.primaryColor
-      : '#2867e8';
+      : '#2867e8'
     const projectDescriptions = projectDetails.map((project, index) => {
-      const description = generated.projectDescriptions?.[index];
+      const description = generated.projectDescriptions?.[index]
       return typeof description === 'string' && description.trim()
         ? description.trim()
-        : project.description;
-    });
+        : project.description
+    })
     const result = {
-      aboutMe: typeof generated.aboutMe === 'string' ? generated.aboutMe.trim() : '',
-      headline: typeof generated.headline === 'string' ? generated.headline.trim() : '',
+      aboutMe:
+        typeof generated.aboutMe === 'string' ? generated.aboutMe.trim() : '',
+      headline:
+        typeof generated.headline === 'string' ? generated.headline.trim() : '',
       themeConfig: { template, primaryColor },
       projectDescriptions,
-    };
+    }
 
     if (!result.aboutMe || !result.headline) {
-      throw new Error('The AI returned incomplete portfolio content.');
+      throw new Error('The AI returned incomplete portfolio content.')
     }
 
     await aiGeneration.create({
@@ -339,15 +390,15 @@ ${JSON.stringify(context)}
       inputPayload: context,
       outputPayload: result,
       modelName: MODEL_NAME,
-    });
+    })
 
-    return res.status(200).json({ success: true, data: result });
+    return res.status(200).json({ success: true, data: result })
   } catch (error) {
     return respondWithAiError(
       res,
       error,
       'buildPortfolioWithAi',
       'Could not build the portfolio with AI. Please try again later.',
-    );
+    )
   }
-};
+}

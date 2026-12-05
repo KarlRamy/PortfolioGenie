@@ -11,6 +11,7 @@ PortfolioGenie is a web app that helps developers create a professional portfoli
 ## Team Members
 
 Karl Ramy
+Martin Mounir
 
 ## Work Plan
 
@@ -24,18 +25,19 @@ Karl Ramy
 ## Roles & Responsibilities
 
 Karl Ramy: Full Stack Developer
+Martin Mounir: Front-End Developer
 
 ## KPIs
 
 Measure the following targets during project testing:
 
-| KPI | How it is measured | Target |
-| --- | --- | --- |
-| Portfolio creation success | Successful shareable pages from 20 valid portfolio submissions | At least 18 of 20 submissions succeed (90%) |
-| Portfolio page availability | Successful loads from 20 requests to created portfolio URLs | At least 19 of 20 requests succeed (95%) |
-| GitHub import completeness | Expected profile and repository fields returned for 10 valid public GitHub accounts | At least 9 of 10 accounts have all expected fields (90%) |
-| AI generation quality | Average team rating of generated content for 5 test profiles, using a 1–5 scale | Average rating of at least 4 out of 5 |
-| Responsive usability | Core builder and portfolio-viewing flows tested at 375px, 768px, and 1440px viewport widths | All core flows pass at all three widths |
+| KPI                         | How it is measured                                                                          | Target                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Portfolio creation success  | Successful shareable pages from 20 valid portfolio submissions                              | At least 18 of 20 submissions succeed (90%)              |
+| Portfolio page availability | Successful loads from 20 requests to created portfolio URLs                                 | At least 19 of 20 requests succeed (95%)                 |
+| GitHub import completeness  | Expected profile and repository fields returned for 10 valid public GitHub accounts         | At least 9 of 10 accounts have all expected fields (90%) |
+| AI generation quality       | Average team rating of generated content for 5 test profiles, using a 1–5 scale             | Average rating of at least 4 out of 5                    |
+| Responsive usability        | Core builder and portfolio-viewing flows tested at 375px, 768px, and 1440px viewport widths | All core flows pass at all three widths                  |
 
 ## Instructor
 
